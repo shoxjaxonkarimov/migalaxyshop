@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "548875250243",
+    "project_id": "baraban-b501c",
+    "storage_bucket": "baraban-b501c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:548875250243:android:e7b8942b7c4ccefe2c02f6",
+        "android_client_info": {
+          "package_name": "com.example.migalaxyshop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC0s1Hmxx751uZjb2NUB3GuDdjPDu2YEwY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
