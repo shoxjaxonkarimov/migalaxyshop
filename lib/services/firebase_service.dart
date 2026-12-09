@@ -394,13 +394,13 @@ class FirebaseService {
     return _firestore.runTransaction<ServerSpinResult>((tx) async {
       final prizesSnap = await _firestore.collection('sovrunlar').get();
 
-      final available = <PrizeModel>[];
+      final available = <({PrizeModel model, DocumentReference<Map<String, dynamic>> ref})>[];
       for (final doc in prizesSnap.docs) {
         final freshSnap = await tx.get(doc.reference);
         if (!freshSnap.exists || freshSnap.data() == null) continue;
         final model = PrizeModel.fromMap(freshSnap.data()!, freshSnap.id);
         if (model.active && model.remainingQuantity > 0) {
-          available.add(model);
+          available.add((model: model, ref: doc.reference));
         }
       }
 
@@ -413,15 +413,15 @@ class FirebaseService {
 
       final totalProb = available.fold<double>(
         0.0,
-        (acc, p) => acc + (p.probability > 0 ? p.probability : 0.0),
+        (acc, p) => acc + (p.model.probability > 0 ? p.model.probability : 0.0),
       );
-      PrizeModel chosen = available.last;
+      var chosen = available.last;
       if (totalProb <= 0) {
         chosen = available[Random.secure().nextInt(available.length)];
       } else {
         double r = Random.secure().nextDouble() * totalProb;
         for (final p in available) {
-          final w = p.probability > 0 ? p.probability : 0.0;
+          final w = p.model.probability > 0 ? p.model.probability : 0.0;
           if (r <= w) {
             chosen = p;
             break;
@@ -430,7 +430,7 @@ class FirebaseService {
         }
       }
 
-      final newRem = chosen.remainingQuantity - 1;
+      final newRem = chosen.model.remainingQuantity - 1;
       final now = Timestamp.now();
       const codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       final rand = Random.secure();
@@ -440,8 +440,7 @@ class FirebaseService {
       ).join();
       final prizeCode = 'MIGALAXY-2026-$suffix';
 
-      final prizeRef = _firestore.collection('sovrunlar').doc(chosen.prizeId);
-      tx.update(prizeRef, {
+      tx.update(chosen.ref, {
         'remainingQuantity': newRem,
         'qolgan': newRem,
         'updatedAt': now,
@@ -451,15 +450,15 @@ class FirebaseService {
       tx.set(winnerRef, {
         'winnerId': winnerRef.id,
         'maskedUsername': winnerDisplayName,
-        'prizeName': chosen.name,
+        'prizeName': chosen.model.name,
         'wonAt': now,
       });
 
       return ServerSpinResult(
         spinId: winnerRef.id,
         winnerId: winnerRef.id,
-        prizeId: chosen.prizeId,
-        prizeName: chosen.name,
+        prizeId: chosen.model.prizeId,
+        prizeName: chosen.model.name,
         prizeCode: prizeCode,
         remainingQuantity: newRem,
         spinsUsed: 1,

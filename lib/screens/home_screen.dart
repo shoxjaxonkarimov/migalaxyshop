@@ -182,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       ServerSpinResult? result;
 
-      // 1. Authoritative Cloud Function spin when deployed & user authenticated
+      // 1. Cloud Function spin (faqat auth + Blaze bo'lsa)
       if (_authUser != null) {
         try {
           final requestId = _firebaseService.generateRequestId();
@@ -199,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
 
-      // 2. Real Firestore transaction fallback (decrements remainingQuantity directly in Firestore)
+      // 2. Auth/Blaze bo'lmasa ham ishlaydigan Firestore spin
       final playerName = _playerNameController.text.trim().isNotEmpty
           ? _playerNameController.text.trim()
           : 'Do\'kon mijozi';
