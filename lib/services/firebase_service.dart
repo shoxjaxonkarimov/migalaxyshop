@@ -304,13 +304,9 @@ class FirebaseService {
   }
 
   /// Streams active prizes with remaining stock > 0 for the wheel sectors.
-  /// Displays starter preview prizes only when Firestore `prizes` has no documents yet.
+  /// Displays starter preview prizes only when Firestore `sovrunlar` has no documents yet.
   Stream<List<PrizeModel>> streamActivePrizes() {
-    return _firestore
-        .collection('prizes')
-        .where('active', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
+    return _firestore.collection('sovrunlar').snapshots().map((snapshot) {
       if (snapshot.docs.isEmpty) {
         return starterPreviewPrizes;
       }
@@ -328,16 +324,13 @@ class FirebaseService {
 
   /// Streams all active prizes for the Prizes Showcase.
   Stream<List<PrizeModel>> streamShowcasePrizes() {
-    return _firestore
-        .collection('prizes')
-        .where('active', isEqualTo: true)
-        .snapshots()
-        .map((snapshot) {
+    return _firestore.collection('sovrunlar').snapshots().map((snapshot) {
       if (snapshot.docs.isEmpty) {
         return starterPreviewPrizes;
       }
       final list = snapshot.docs
           .map((doc) => PrizeModel.fromMap(doc.data(), doc.id))
+          .where((p) => p.active)
           .toList();
       list.sort((a, b) {
         final orderCmp = a.displayOrder.compareTo(b.displayOrder);
@@ -373,15 +366,13 @@ class FirebaseService {
     return null;
   }
 
-  /// Returns ONLY real Firestore `prizes` documents (empty list if Firestore is empty).
+  /// Returns ONLY real Firestore `sovrunlar` documents (empty list if Firestore is empty).
   Future<List<PrizeModel>> fetchShowcasePrizesOnce({bool rethrowOnError = false}) async {
     try {
-      final snap = await _firestore
-          .collection('prizes')
-          .where('active', isEqualTo: true)
-          .get();
+      final snap = await _firestore.collection('sovrunlar').get();
       final list = snap.docs
           .map((doc) => PrizeModel.fromMap(doc.data(), doc.id))
+          .where((p) => p.active)
           .toList();
       list.sort((a, b) {
         final orderCmp = a.displayOrder.compareTo(b.displayOrder);
@@ -401,10 +392,7 @@ class FirebaseService {
     required int maxSpins,
   }) async {
     return _firestore.runTransaction<ServerSpinResult>((tx) async {
-      final prizesSnap = await _firestore
-          .collection('prizes')
-          .where('active', isEqualTo: true)
-          .get();
+      final prizesSnap = await _firestore.collection('sovrunlar').get();
 
       final available = <PrizeModel>[];
       for (final doc in prizesSnap.docs) {
@@ -452,9 +440,10 @@ class FirebaseService {
       ).join();
       final prizeCode = 'MIGALAXY-2026-$suffix';
 
-      final prizeRef = _firestore.collection('prizes').doc(chosen.prizeId);
+      final prizeRef = _firestore.collection('sovrunlar').doc(chosen.prizeId);
       tx.update(prizeRef, {
         'remainingQuantity': newRem,
+        'qolgan': newRem,
         'updatedAt': now,
       });
 
@@ -511,16 +500,20 @@ class FirebaseService {
     }
   }
 
-  /// Streams all prizes for the Admin Panel.
+  /// Streams all prizes for the Admin Panel from Firestore `sovrunlar`.
+  /// No server-side orderBy — console-created docs may lack `createdAt`.
   Stream<List<PrizeModel>> streamAllPrizes() {
-    return _firestore
-        .collection('prizes')
-        .orderBy('createdAt', descending: false)
-        .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => PrizeModel.fromMap(doc.data(), doc.id))
-            .toList())
-        .handleError((_) => <PrizeModel>[]);
+    return _firestore.collection('sovrunlar').snapshots().map((snapshot) {
+      final list = snapshot.docs
+          .map((doc) => PrizeModel.fromMap(doc.data(), doc.id))
+          .toList();
+      list.sort((a, b) {
+        final orderCmp = a.displayOrder.compareTo(b.displayOrder);
+        if (orderCmp != 0) return orderCmp;
+        return a.createdAt.compareTo(b.createdAt);
+      });
+      return list;
+    }).handleError((_) => <PrizeModel>[]);
   }
 
   Stream<SettingsModel> streamSettings() {
@@ -677,8 +670,8 @@ class FirebaseService {
 
   Future<void> savePrize(PrizeModel prize, {bool isNew = false}) async {
     final docRef = prize.prizeId.isNotEmpty
-        ? _firestore.collection('prizes').doc(prize.prizeId)
-        : _firestore.collection('prizes').doc();
+        ? _firestore.collection('sovrunlar').doc(prize.prizeId)
+        : _firestore.collection('sovrunlar').doc();
 
     final now = DateTime.now();
     final toSave = prize.copyWith(
@@ -693,7 +686,7 @@ class FirebaseService {
     if (prize.imageUrl.trim().isNotEmpty) {
       await _storageService.deleteImageByUrl(prize.imageUrl);
     }
-    await _firestore.collection('prizes').doc(prize.prizeId).delete();
+    await _firestore.collection('sovrunlar').doc(prize.prizeId).delete();
   }
 
   Future<void> updateSettings(SettingsModel settings) async {
@@ -756,7 +749,7 @@ class FirebaseService {
         updatedAt: now,
       );
       await _firestore
-          .collection('prizes')
+          .collection('sovrunlar')
           .doc(prize.prizeId)
           .set(prize.toMap(), SetOptions(merge: true));
       created += 1;

@@ -119,7 +119,10 @@ class _AdminScreenState extends State<AdminScreen>
                 labelColor: AppColors.accentGold,
                 unselectedLabelColor: AppColors.textMuted,
                 tabs: const [
-                  Tab(icon: Icon(Icons.card_giftcard_rounded), text: 'Sovg\'alar'),
+                  Tab(
+                    icon: Icon(Icons.card_giftcard_rounded),
+                    text: 'Baraban / Sovrunlar',
+                  ),
                   Tab(icon: Icon(Icons.tune_rounded), text: 'Sozlamalar'),
                   Tab(icon: Icon(Icons.emoji_events_rounded), text: 'G\'oliblar'),
                 ],
@@ -308,6 +311,38 @@ class _PrizesTabState extends State<_PrizesTab> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
             children: [
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.bgCard,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.accentGold.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Firestore: sovrunlar',
+                      style: TextStyle(
+                        color: AppColors.accentGold,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Shu yerdan qo\'shilgan / tahrirlangan sovg\'alar baraban va vitrinada ko\'rinadi.',
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               if (prizes.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -318,7 +353,7 @@ class _PrizesTabState extends State<_PrizesTab> {
                   child: Column(
                     children: [
                       const Text(
-                        'Hozircha sovg\'alar yo\'q.',
+                        'Hozircha sovrunlar kolleksiyasi bo\'sh.',
                         style: TextStyle(
                           color: AppColors.textWhite,
                           fontWeight: FontWeight.w700,
@@ -336,7 +371,7 @@ class _PrizesTabState extends State<_PrizesTab> {
                             messenger.showSnackBar(
                               SnackBar(
                                 content: Text(
-                                    '$count ta sovg\'a va rasm Firebase Storage & Firestore\'ga yuklandi!'),
+                                    '$count ta sovg\'a `sovrunlar` kolleksiyasiga yuklandi!'),
                                 backgroundColor: AppColors.successGreen,
                               ),
                             );
@@ -374,12 +409,18 @@ class _PrizesTabState extends State<_PrizesTab> {
                           width: 56,
                           height: 56,
                           color: AppColors.bgSurface,
-                          child: p.imageUrl.isNotEmpty
-                              ? Image.network(p.imageUrl, fit: BoxFit.cover)
-                              : const Icon(
-                                  Icons.card_giftcard_rounded,
-                                  color: AppColors.accentGold,
-                                ),
+                          alignment: Alignment.center,
+                          child: p.emoji.trim().isNotEmpty
+                              ? Text(
+                                  p.emoji.trim(),
+                                  style: const TextStyle(fontSize: 28),
+                                )
+                              : p.imageUrl.isNotEmpty
+                                  ? Image.network(p.imageUrl, fit: BoxFit.cover)
+                                  : const Icon(
+                                      Icons.card_giftcard_rounded,
+                                      color: AppColors.accentGold,
+                                    ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -441,6 +482,7 @@ class _PrizesTabState extends State<_PrizesTab> {
   Future<void> _openPrizeDialog(BuildContext context, PrizeModel? existing) async {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final emojiCtrl = TextEditingController(text: existing?.emoji ?? '');
     final qtyCtrl =
         TextEditingController(text: (existing?.quantity ?? 10).toString());
     final remCtrl = TextEditingController(
@@ -459,7 +501,9 @@ class _PrizesTabState extends State<_PrizesTab> {
         builder: (ctx, setDialogState) => AlertDialog(
           backgroundColor: AppColors.bgCard,
           title: Text(
-            existing == null ? 'Yangi sovg\'a' : 'Sovg\'ani tahrirlash',
+            existing == null
+                ? 'Yangi sovrun (`sovrunlar`)'
+                : 'Sovrunni tahrirlash',
             style: const TextStyle(color: AppColors.textWhite),
           ),
           content: SingleChildScrollView(
@@ -469,13 +513,19 @@ class _PrizesTabState extends State<_PrizesTab> {
                 TextField(
                   controller: nameCtrl,
                   style: const TextStyle(color: AppColors.textWhite),
-                  decoration: _inputDeco('Nomi'),
+                  decoration: _inputDeco('Nomi (nomi / name)'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: descCtrl,
                   style: const TextStyle(color: AppColors.textWhite),
                   decoration: _inputDeco('Tavsif'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: emojiCtrl,
+                  style: const TextStyle(color: AppColors.textWhite, fontSize: 22),
+                  decoration: _inputDeco('Emoji / stiker (masalan: 📱)'),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -485,7 +535,7 @@ class _PrizesTabState extends State<_PrizesTab> {
                         controller: qtyCtrl,
                         keyboardType: TextInputType.number,
                         style: const TextStyle(color: AppColors.textWhite),
-                        decoration: _inputDeco('Jami soni'),
+                        decoration: _inputDeco('Jami soni (miqdor)'),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -494,7 +544,7 @@ class _PrizesTabState extends State<_PrizesTab> {
                         controller: remCtrl,
                         keyboardType: TextInputType.number,
                         style: const TextStyle(color: AppColors.textWhite),
-                        decoration: _inputDeco('Qolgani'),
+                        decoration: _inputDeco('Qolgani (qolgan)'),
                       ),
                     ),
                   ],
@@ -505,14 +555,14 @@ class _PrizesTabState extends State<_PrizesTab> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: AppColors.textWhite),
-                  decoration: _inputDeco('Ehtimollik (masalan: 0.25)'),
+                  decoration: _inputDeco('Ehtimollik / ehtimol (masalan: 0.25)'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: iconName,
                   dropdownColor: AppColors.bgSurface,
                   style: const TextStyle(color: AppColors.textWhite),
-                  decoration: _inputDeco('Ikonka'),
+                  decoration: _inputDeco('Ikonka (rasm bo\'lmasa)'),
                   items: const [
                     DropdownMenuItem(value: 'gift', child: Text('Sovg\'a')),
                     DropdownMenuItem(value: 'iphone', child: Text('Smartfon')),
@@ -613,6 +663,7 @@ class _PrizesTabState extends State<_PrizesTab> {
                         name: nameCtrl.text.trim(),
                         description: descCtrl.text.trim(),
                         imageUrl: imageUrl,
+                        emoji: emojiCtrl.text.trim(),
                         quantity: qty,
                         remainingQuantity: rem,
                         probability: prob,

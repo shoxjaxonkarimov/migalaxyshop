@@ -290,7 +290,7 @@ exports.spinWheel = onCall(
           tx.get(settingsRef),
           tx.get(userRef),
           tx.get(subRef),
-          tx.get(db.collection('prizes').where('active', '==', true)),
+          tx.get(db.collection('sovrunlar')),
           tx.get(campaignsQuery),
         ]);
 
@@ -372,8 +372,22 @@ exports.spinWheel = onCall(
       }
 
       const availablePrizes = prizesSnap.docs
-        .map((doc) => ({ id: doc.id, ...doc.data() }))
-        .filter((p) => Number(p.remainingQuantity ?? 0) > 0);
+        .map((doc) => {
+          const data = doc.data() || {};
+          return {
+            id: doc.id,
+            ...data,
+            name: data.name || data.nomi || data.label || 'Sovg\'a',
+            probability: Number(data.probability ?? data.ehtimol ?? 0),
+            remainingQuantity: Number(
+              data.remainingQuantity ?? data.qolgan ?? 0,
+            ),
+            active: data.active !== false && data.faol !== false,
+          };
+        })
+        .filter(
+          (p) => p.active === true && Number(p.remainingQuantity ?? 0) > 0,
+        );
 
       if (availablePrizes.length === 0) {
         throw new HttpsError(
@@ -397,9 +411,10 @@ exports.spinWheel = onCall(
           ? `@${String(user.username).trim()}`
           : String(user.firstName || 'Ishtirokchi');
 
-      const prizeRef = db.collection('prizes').doc(selectedPrize.id);
+      const prizeRef = db.collection('sovrunlar').doc(selectedPrize.id);
       tx.update(prizeRef, {
         remainingQuantity: newRemaining,
+        qolgan: newRemaining,
         updatedAt: now,
       });
 
@@ -507,7 +522,7 @@ exports.adminSeedDefaults = onCall(
       });
     }
 
-    const existingPrizes = await db.collection('prizes').limit(1).get();
+    const existingPrizes = await db.collection('sovrunlar').limit(1).get();
     let seededCount = 0;
 
     if (existingPrizes.empty) {
@@ -515,78 +530,108 @@ exports.adminSeedDefaults = onCall(
         {
           prizeId: 'prize_iphone16',
           name: 'iPhone 16 Pro Max',
+          nomi: 'iPhone 16 Pro Max',
           description: '256GB Titanium — Yangi yil bosh sovg\'asi!',
           imageUrl: '',
           iconName: 'iphone',
           quantity: 1,
+          miqdor: 1,
           remainingQuantity: 1,
+          qolgan: 1,
           probability: 0.02,
+          ehtimol: 0.02,
           active: true,
+          faol: true,
           displayOrder: 0,
           colorIndex: 0,
         },
         {
           prizeId: 'prize_airpods',
           name: 'AirPods Max',
+          nomi: 'AirPods Max',
           description: 'Original shovqin bosuvchi naushnik',
           imageUrl: '',
           iconName: 'headphones',
           quantity: 2,
+          miqdor: 2,
           remainingQuantity: 2,
+          qolgan: 2,
           probability: 0.08,
+          ehtimol: 0.08,
           active: true,
+          faol: true,
           displayOrder: 1,
           colorIndex: 1,
         },
         {
           prizeId: 'prize_watch',
           name: 'Galaxy Watch 6',
+          nomi: 'Galaxy Watch 6',
           description: 'Aqlli soat va fitnes treker',
           imageUrl: '',
           iconName: 'watch',
           quantity: 5,
+          miqdor: 5,
           remainingQuantity: 5,
+          qolgan: 5,
           probability: 0.12,
+          ehtimol: 0.12,
           active: true,
+          faol: true,
           displayOrder: 2,
           colorIndex: 2,
         },
         {
           prizeId: 'prize_speaker',
           name: 'Mi Smart Speaker',
+          nomi: 'Mi Smart Speaker',
           description: 'Yuqori sifatli ovozli karnay',
           imageUrl: '',
           iconName: 'speaker',
           quantity: 10,
+          miqdor: 10,
           remainingQuantity: 10,
+          qolgan: 10,
           probability: 0.18,
+          ehtimol: 0.18,
           active: true,
+          faol: true,
           displayOrder: 3,
           colorIndex: 3,
         },
         {
           prizeId: 'prize_voucher100',
           name: '100 000 so\'m Vaucher',
+          nomi: '100 000 so\'m Vaucher',
           description: 'MIGALAXYSHOP xaridlari uchun chegirma',
           imageUrl: '',
           iconName: 'voucher',
           quantity: 50,
+          miqdor: 50,
           remainingQuantity: 50,
+          qolgan: 50,
           probability: 0.28,
+          ehtimol: 0.28,
           active: true,
+          faol: true,
           displayOrder: 4,
           colorIndex: 4,
         },
         {
           prizeId: 'prize_voucher50',
           name: '50 000 so\'m Vaucher',
+          nomi: '50 000 so\'m Vaucher',
           description: 'MIGALAXYSHOP xaridlari uchun vaucher',
           imageUrl: '',
           iconName: 'voucher',
           quantity: 100,
+          miqdor: 100,
           remainingQuantity: 100,
+          qolgan: 100,
           probability: 0.32,
+          ehtimol: 0.32,
           active: true,
+          faol: true,
           displayOrder: 5,
           colorIndex: 5,
         },
@@ -594,7 +639,7 @@ exports.adminSeedDefaults = onCall(
 
       const batch = db.batch();
       for (const p of starterPrizes) {
-        batch.set(db.collection('prizes').doc(p.prizeId), {
+        batch.set(db.collection('sovrunlar').doc(p.prizeId), {
           ...p,
           createdAt: now,
           updatedAt: now,

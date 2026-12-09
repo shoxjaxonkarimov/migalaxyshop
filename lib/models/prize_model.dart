@@ -6,6 +6,7 @@ class PrizeModel {
   final String name;
   final String description;
   final String imageUrl;
+  final String emoji;
   final int quantity;
   final int remainingQuantity;
   final double probability;
@@ -22,6 +23,7 @@ class PrizeModel {
     required this.name,
     required this.description,
     this.imageUrl = '',
+    this.emoji = '',
     required this.quantity,
     required this.remainingQuantity,
     required this.probability,
@@ -40,19 +42,29 @@ class PrizeModel {
   bool get hasStock => remainingQuantity > 0;
 
   factory PrizeModel.fromMap(Map<String, dynamic> map, String docId) {
-    final qty = (map['quantity'] as num?)?.toInt() ?? 0;
-    final rem = (map['remainingQuantity'] as num?)?.toInt() ?? qty;
+    final qty = (map['quantity'] as num?)?.toInt() ??
+        (map['miqdor'] as num?)?.toInt() ??
+        0;
+    final rem = (map['remainingQuantity'] as num?)?.toInt() ??
+        (map['qolgan'] as num?)?.toInt() ??
+        qty;
+    final emoji = (map['emoji'] ?? map['stiker'] ?? '').toString().trim();
+    final rawName =
+        (map['name'] ?? map['nomi'] ?? map['label'] ?? 'Sovg\'a').toString();
     return PrizeModel(
       prizeId: (map['prizeId'] as String?)?.isNotEmpty == true
           ? map['prizeId'] as String
           : docId,
-      name: (map['name'] ?? 'Sovg\'a').toString(),
+      name: rawName,
       description: (map['description'] ?? '').toString(),
       imageUrl: (map['imageUrl'] ?? map['image'] ?? '').toString(),
+      emoji: emoji,
       quantity: qty,
       remainingQuantity: rem,
-      probability: (map['probability'] as num?)?.toDouble() ?? 1.0,
-      active: map['active'] != false,
+      probability: (map['probability'] as num?)?.toDouble() ??
+          (map['ehtimol'] as num?)?.toDouble() ??
+          1.0,
+      active: map['active'] != false && map['faol'] != false,
       displayOrder: (map['displayOrder'] as num?)?.toInt() ?? 0,
       createdAt: parseFirestoreDate(map['createdAt']) ?? DateTime.now(),
       updatedAt: parseFirestoreDate(map['updatedAt']) ?? DateTime.now(),
@@ -65,12 +77,20 @@ class PrizeModel {
     return {
       'prizeId': prizeId,
       'name': name,
+      'nomi': name,
+      'label': name,
       'description': description,
       'imageUrl': imageUrl,
+      'emoji': emoji,
+      'stiker': emoji,
       'quantity': quantity,
+      'miqdor': quantity,
       'remainingQuantity': remainingQuantity,
+      'qolgan': remainingQuantity,
       'probability': probability,
+      'ehtimol': probability,
       'active': active,
+      'faol': active,
       'displayOrder': displayOrder,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
@@ -84,6 +104,7 @@ class PrizeModel {
     String? name,
     String? description,
     String? imageUrl,
+    String? emoji,
     int? quantity,
     int? remainingQuantity,
     double? probability,
@@ -100,6 +121,7 @@ class PrizeModel {
       name: name ?? this.name,
       description: description ?? this.description,
       imageUrl: imageUrl ?? this.imageUrl,
+      emoji: emoji ?? this.emoji,
       quantity: quantity ?? this.quantity,
       remainingQuantity: remainingQuantity ?? this.remainingQuantity,
       probability: probability ?? this.probability,
